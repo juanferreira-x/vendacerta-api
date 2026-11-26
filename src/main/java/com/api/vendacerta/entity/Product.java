@@ -43,7 +43,6 @@ public class Product {
     private long version;
 
     protected Product() {}
-
     /**
      * Cria um produto já válido: o objeto nunca existe com dados inválidos,
      * mesmo que seja criado fora do fluxo HTTP (que já é validado pelo DTO).
@@ -100,5 +99,27 @@ public class Product {
             throw new InsufficientStockException(name, stockQuantity, quantity);
         }
         stockQuantity -= quantity;
+    }
+
+    /**
+     * Atualiza o nome e o preço do produto após validar os novos valores.
+     * Devolve um boolean indicando se o preço sofreu alteração para que o
+     * serviço possa registrar um novo item no histórico de preços apenas quando houver mudança.
+     *
+     * @return true se o preço mudou (o service usa isso para registrar o histórico)
+     * @throws IllegalArgumentException se o nome ou o preço forem inválidos
+     */
+    public boolean update(String name, BigDecimal price) {
+        if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "O nome é obrigatório e deve ter até " + NAME_MAX_LENGTH + " caracteres.");
+        }
+        if (price == null || price.signum() < 0) {
+            throw new IllegalArgumentException("O preço não pode ser nulo nem negativo.");
+        }
+        boolean priceChanged = this.price.compareTo(price) != 0;
+        this.name = name;
+        this.price = price;
+        return priceChanged;
     }
 }

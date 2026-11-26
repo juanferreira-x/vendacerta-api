@@ -87,4 +87,22 @@ class ProductTest {
         assertThatThrownBy(() -> product.decreaseStock(-5)).isInstanceOf(IllegalArgumentException.class);
         assertThat(product.getStockQuantity()).isEqualTo(5);
     }
+
+    @Test
+    @DisplayName("Atualiza nome e preço e avisa que o preço mudou")
+    void shouldUpdateAndReportPriceChange() {
+        Product product = new Product("Caneca", PRICE, 5);
+        boolean changed = product.update("Caneca Grande", new BigDecimal("12.00"));
+        assertThat(changed).isTrue();
+        assertThat(product.getName()).isEqualTo("Caneca Grande");
+        assertThat(product.getPrice()).isEqualByComparingTo("12.00");
+    }
+
+    @Test
+    @DisplayName("Mesmo valor com outra escala não conta como mudança de preço")
+    void shouldNotReportChangeWhenPriceIsTheSameValue() {
+        Product product = new Product("Caneca", PRICE, 10);
+        boolean changed = product.update("Caneca Grande", new BigDecimal("10.0"));
+        assertThat(changed).isFalse();
+    }
 }
