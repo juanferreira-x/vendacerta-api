@@ -51,13 +51,9 @@ public class Product {
      *                                  se o preço for nulo/negativo ou se o estoque for negativo
      */
     public Product(String name, BigDecimal price, int stockQuantity) {
-        if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
-            throw new IllegalArgumentException(
-                    "O nome é obrigatório e deve ter até " + NAME_MAX_LENGTH + " caracteres.");
-        }
-        if (price == null || price.signum() < 0) {
-            throw new IllegalArgumentException("O preço não pode ser nulo nem negativo.");
-        }
+        validateName(name);
+        validatePrice(price);
+
         if (stockQuantity < 0) {
             throw new IllegalArgumentException("O estoque inicial não pode ser negativo.");
         }
@@ -80,6 +76,29 @@ public class Product {
 
     public int getStockQuantity() {
         return stockQuantity;
+    }
+
+    /**
+     * Valida se o nome não é nulo, vazio ou grande demais.
+     *
+     * @throws IllegalArgumentException se o nome for inválido
+     */
+    private void validateName(String name) {
+        if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
+            throw new IllegalArgumentException(
+                    "O nome é obrigatório e deve ter até " + NAME_MAX_LENGTH + " caracteres.");
+        }
+    }
+
+    /**
+     * Valida se o preço não é nulo ou negativo.
+     *
+     * @throws IllegalArgumentException se o preço for inválido
+     */
+    private void validatePrice(BigDecimal price) {
+        if (price == null || price.signum() < 0) {
+            throw new IllegalArgumentException("O preço não pode ser nulo nem negativo.");
+        }
     }
 
     /**
@@ -110,13 +129,8 @@ public class Product {
      * @throws IllegalArgumentException se o nome ou o preço forem inválidos
      */
     public boolean update(String name, BigDecimal price) {
-        if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
-            throw new IllegalArgumentException(
-                    "O nome é obrigatório e deve ter até " + NAME_MAX_LENGTH + " caracteres.");
-        }
-        if (price == null || price.signum() < 0) {
-            throw new IllegalArgumentException("O preço não pode ser nulo nem negativo.");
-        }
+        validateName(name);
+        validatePrice(price);
         boolean priceChanged = this.price.compareTo(price) != 0;
         this.name = name;
         this.price = price;
