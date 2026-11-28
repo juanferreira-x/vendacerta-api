@@ -1,5 +1,7 @@
 package com.api.vendacerta.dto;
 
+import static com.api.vendacerta.entity.Product.NAME_MAX_LENGTH;
+
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +17,7 @@ import java.math.BigDecimal;
  * grande demais só seria barrado pelo banco, gerando um erro 500 em vez de um 400 claro.</p>
  */
 public record ProductRequestDto(
-        @NotBlank(message = "{product.name.not-blank}") @Size(max = 120, message = "{product.name.size}")
+        @NotBlank(message = "{product.name.not-blank}") @Size(max = NAME_MAX_LENGTH, message = "{product.name.size}")
         String name,
 
         @NotNull(message = "{product.price.not-null}")
