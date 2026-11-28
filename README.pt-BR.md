@@ -51,6 +51,7 @@ Swagger, console do H2 e dados de demonstração ficam desligados no perfil `pro
 | `POST` | `/api/v1/products` | Cria um produto (`201` + `Location`) |
 | `GET` | `/api/v1/products` | Lista os produtos paginados: `?page=0&size=20&sort=price,desc` (tamanho máximo 50; ordenação por `id`, `name` ou `price`) |
 | `GET` | `/api/v1/products/{id}` | Busca um produto |
+| `PUT` | `/api/v1/products/{id}` | Edita nome e preço (o estoque só muda por vendas); um preço novo é gravado no histórico de preços |
 | `POST` | `/api/v1/sales` | Registra uma venda e abate o estoque (tudo ou nada) |
 
 Os erros seguem a [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807) (`application/problem+json`):
