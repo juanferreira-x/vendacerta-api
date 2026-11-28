@@ -3,9 +3,12 @@ package com.api.vendacerta.service;
 import com.api.vendacerta.dto.PageResponseDto;
 import com.api.vendacerta.dto.ProductRequestDto;
 import com.api.vendacerta.dto.ProductResponseDto;
+import com.api.vendacerta.dto.ProductUpdateRequestDto;
+import com.api.vendacerta.entity.PriceHistory;
 import com.api.vendacerta.entity.Product;
 import com.api.vendacerta.exception.InvalidSortException;
 import com.api.vendacerta.exception.ResourceNotFoundException;
+import com.api.vendacerta.repository.PriceHistoryRepository;
 import com.api.vendacerta.repository.ProductRepository;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -26,16 +29,23 @@ public class ProductService {
     static final List<String> SORTABLE_FIELDS = List.of("id", "name", "price");
 
     private final ProductRepository productRepository;
+    private final PriceHistoryRepository priceHistoryRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, PriceHistoryRepository priceHistoryRepository) {
         this.productRepository = productRepository;
+        this.priceHistoryRepository = priceHistoryRepository;
     }
 
+    /**
+     * Cadastra o produto e já grava o preço inicial no histórico, para que o histórico
+     * conte a vida inteira do preço, desde o cadastro.
+     */
     @Transactional
     public ProductResponseDto create(ProductRequestDto request) {
         Product product = new Product(request.name(), request.price(), request.stockQuantity());
 
         Product savedProduct = productRepository.save(product);
+        priceHistoryRepository.save(new PriceHistory(savedProduct));
         return ProductResponseDto.fromEntity(savedProduct);
     }
 
@@ -77,5 +87,24 @@ public class ProductService {
                 throw new InvalidSortException(order.getProperty(), SORTABLE_FIELDS);
             }
         }
+    }
+
+    /**
+     * Atualiza os dados de um produto (nome e/ou preço).
+     *
+     * <p>Grava um novo registro no histórico apenas quando o preço efetivamente muda,
+     * evitando entradas duplicadas caso apenas o nome seja alterado.</p>
+     *
+     * @throws ResourceNotFoundException se nenhum produto tiver o id informado
+     */
+    @Transactional
+    public ProductResponseDto update(Long id, ProductUpdateRequestDto request) {
+        Product product = findEntityById(id);
+        boolean priceChanged = product.update(request.name(), request.price());
+
+        if (priceChanged) {
+            priceHistoryRepository.save(new PriceHistory(product));
+        }
+        return ProductResponseDto.fromEntity(product);
     }
 }

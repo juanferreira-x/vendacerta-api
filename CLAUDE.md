@@ -41,6 +41,17 @@ When you introduce an English identifier, say what it means in Portuguese. READM
   understands the concept of everything, not that he memorizes code.
 - Juan keeps a **study notebook** in `docs/estudo/` (Portuguese, his own words), one entry per concept, used as
   interview material. Suggest an entry after each new concept; review it kindly, never write it for him.
+- **Context first (2026-11-26)**: start every explanation with a short "🧭 Contexto" block: where we are in the
+  current issue (a checklist of its steps) and how the new concept connects to what was already built and to
+  the architecture layers.
+- **Commit often (2026-11-26)**: one small commit at the end of every micro-step (not one big batch per issue),
+  so the GitHub contribution graph shows steady, honest daily work, without empty or artificial commits. Before
+  pushing, duplicated or broken local commits may be squashed (`git reset --soft`); never rewrite pushed commits.
+- **Everything agreed goes into this file (2026-11-26)**: Juan opens a new conversation each day (long ones are
+  expensive), so every decision, preference or request he makes must be recorded here in the same session.
+  Before ending a session, update section 15 ("Work in progress") so the next conversation continues seamlessly.
+- **Debugging**: when a test or build fails, show the exact error line, explain how to read it, and guide Juan
+  with a hint question instead of handing the fix (he finds it).
 
 ### 0.2 The loop for every step
 
@@ -125,7 +136,9 @@ Today only a small part of the API exists. The front end does not exist yet.
   wrapper, Spring Web MVC, Data JPA, Validation, Flyway, PostgreSQL (`prod`) / H2 in memory (`dev`, default),
   Actuator (only `/actuator/health`), springdoc OpenAPI (dev only), DevTools, JaCoCo, Spotless (palantir).
 - Base package `com.api.vendacerta`, layers: `controller`, `service`, `repository`, `entity`, `dto`, `exception`.
-- Endpoints (`/api/v1`): `POST/GET /products`, `GET /products/{id}`, `POST /sales`.
+- Endpoints (`/api/v1`): `POST/GET /products`, `GET/PUT /products/{id}`, `POST /sales`.
+- Price history: table `price_history` (append-only), written on product creation and whenever `PUT` changes
+  the price. No endpoint reads it yet.
 - Business rules done: stock deduction inside `Product.decreaseStock`, entities validate their own invariants
   (no setters), optimistic lock (`@Version`) on `Product` → 409, one transaction per sale (all-or-nothing),
   price snapshot per sale item, validation at the boundary (`@Size`/`@Digits` mirror the columns), errors as
@@ -137,9 +150,12 @@ Today only a small part of the API exists. The front end does not exist yet.
 
 ### Known gaps and technical debt (fix when the roadmap reaches them, not before)
 
-- Docker was not installed on Juan's machine when phase 1 was written: `docker compose` and the PostgreSQL
-  test were not run locally yet (they run in CI).
-- No authentication, customers, cart, order status, images, price history or store settings.
+- Docker Desktop is installed on Juan's machine (2026-11-25). The PostgreSQL/Testcontainers test is skipped
+  when Docker Desktop is closed. `docker compose up` of the project was not run locally yet.
+- No authentication, customers, cart, order status, images or store settings.
+- Demo seed products (`db/seed`) are inserted by SQL, so they have no initial `price_history` row; their first
+  price change creates the first row. Decide later whether the seed should insert history too.
+- No `GET /products/{id}/price-history` yet (the admin panel will need it).
 - No `GET /sales/{id}`, so `POST /sales` returns `201` without `Location`.
 - The `api` service in `docker-compose.yml` has no healthcheck (the JRE image has no curl); only `db` has one.
 - The `prod` profile starts with an empty database (no demo data); decide later if a `demo` profile is needed.
@@ -313,6 +329,8 @@ ends have a stable contract to build on.
   with `Exception`; message keys `domain.reason` in kebab case (`sale.insufficient-stock`).
 - **Injection**: constructor injection only, `final` fields, no field `@Autowired`.
 - **Collections**: endpoints returning lists are paginated once the pagination step is done.
+- **Imports**: always explicit, never wildcard (`import x.y.*`). `.editorconfig` (2026-11-28) tells IntelliJ
+  not to collapse imports; Juan's IntelliJ used to do it.
 - **Formatting**: Spotless (palantir-java-format) decides; run `./mvnw spotless:apply` before committing.
   Mass reformatting goes in its own `style:` commit.
 
@@ -493,12 +511,54 @@ Keep this short: one line per finished phase or milestone, newest last.
 - 2026-11-25 — Dependabot commits in Juan's format, merged with squash in Portuguese (#29). Phase 2 started:
   paginated `GET /products` with our `PageResponseDto`, default 20 / max 50, sort allowlist (`id`, `name`,
   `price`) → 400 (#33). Positioning and new teaching pace recorded.
-- Next: Phase 2, product update + price history. Ask Juan.
+- 2026-11-26/28 — #35: `PUT /products/{id}` (name and price only), `ProductUpdateRequestDto`, append-only
+  `price_history` written on create and on price change, `Product.update` + validation refactor, tests
+  (unit, `@WebMvcTest`, end-to-end), `.editorconfig`. 45 tests.
+- Next: Phase 2 continues. Candidates: read endpoint for price history, deactivate product, categories. Ask Juan.
 
 ---
 
 ## 14. Keeping this file alive
 
-When a decision, convention or roadmap item changes, propose the update to this file in the same change and
-get Juan's approval. Keep it short and factual: remove items once they are done and move long explanations to
-`docs/adr/`.
+When a decision, convention or roadmap item changes, update this file in the same session (Juan asked for this
+on 2026-11-26) and mention the change to him. Keep it short and factual: remove items once they are done and
+move long explanations to `docs/adr/`.
+
+---
+
+## 15. Work in progress (session handoff — read this first, rewrite it at the end of every session)
+
+**Last update: 2026-11-28.**
+
+**Issue #35 — edit product + price history: code complete, waiting for Juan's commits, push and PR.**
+Branch `feat/35-edicao-produto-historico-precos` (not pushed). Decisions: `PUT /api/v1/products/{id}` changes
+**name and price only** (stock only through sales); `ProductUpdateRequestDto` without stock (mass assignment);
+`price_history` is append-only, written on creation and when the price changes (`compareTo`, not `equals`);
+`PriceHistory` copies the price from the product. Both DTOs use `Product.NAME_MAX_LENGTH` (DRY).
+
+Local commits so far: `24292c7` (table/entity/repository), `90ba756` (`Product.update`), `292aeac` (refactor
+validations), `ab68775` (DTO), `29e97f9` (refactor constant), `bf16696` (DTO Javadoc). Still uncommitted on
+2026-11-28 (Claude wrote the tests and fixes at Juan's request; Juan wrote the service and controller):
+service + its tests, controller + its tests + end-to-end test + READMEs, `.editorconfig`, CLAUDE.md and
+`docs/estudo/`. 45 tests green (1 skipped without Docker), Spotless OK. After merge: delete the branch,
+`git switch main && git pull`.
+
+**Concepts taught in #35** (do not re-teach, just reconnect): append-only history vs `unitPrice`, PUT vs PATCH,
+idempotency, FK vs PK, `@ManyToOne`, "Not a managed type", `git reflog` + `reset --soft <hash>`,
+`BigDecimal.compareTo`, regression tests, refactoring/DRY (`feat:` vs `refactor:`), one DTO per use case and
+mass assignment, dirty checking (managed entity, no `save` needed; new entities need `save`), rollback,
+Mockito `verify`/`never()` for side effects. Juan's weak spot to revisit: why the **response** is a DTO (entity
+never crosses HTTP: hides internal fields like `version`, decouples API from the schema). He answered "because
+it is validated", which mixes it up with request DTOs; ask again next session.
+
+**Pending outside the issue:**
+- Study notebook: `docs/estudo/01-paginacao.md` item 1 still says "filtrar" (should be "dividir"). Suggest
+  `02-historico-de-precos.md` (dirty checking, mass assignment, DTO per use case, append-only history).
+- Dependabot PRs open: #31 (Maven wrapper 3.10.2) and #32 (Spring Boot 4.1.1 → 4.2.0: read release notes,
+  CI green, squash merge with a Portuguese message). `gh` lacks the `workflow` scope: merges that touch
+  `.github/workflows` must be done on the website or after `gh auth refresh -s workflow`.
+- Docker hands-on lessons paused after Lesson 2. Resume with Lesson 3 (volumes) and Lesson 4
+  (`docker compose up` of the project, Dockerfile line by line).
+- Guided review of the Phase 0/1 concepts (profiles, Flyway, tests, ProblemDetail, `@Version`, CI) still
+  pending; offer it at a calm moment.
+- Next issue: ask Juan (price history read endpoint, deactivate product, or categories).

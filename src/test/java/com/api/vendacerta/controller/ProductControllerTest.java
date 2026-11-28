@@ -5,10 +5,13 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -152,6 +155,50 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.title").value("Parâmetro inválido"))
                 .andExpect(jsonPath("$.detail")
                         .value("Não é possível ordenar por 'version'. Campos permitidos: id, name."));
+    }
+
+    @Test
+    @DisplayName("PUT válido devolve 200 com o produto atualizado")
+    void shouldUpdateProduct() throws Exception {
+        when(productService.update(eq(7L), any()))
+                .thenReturn(new ProductResponseDto(7L, "Caneca Grande", new BigDecimal("44.90"), 10));
+
+        mockMvc.perform(put(PRODUCTS_URL + "/7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Caneca Grande", "price": 44.90}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Caneca Grande"))
+                .andExpect(jsonPath("$.price").value(44.90));
+    }
+
+    @Test
+    @DisplayName("PUT inválido devolve 400 e nem chega ao service")
+    void shouldRejectInvalidUpdate() throws Exception {
+        mockMvc.perform(put(PRODUCTS_URL + "/7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "", "price": -1}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(2));
+
+        verify(productService, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("PUT em produto inexistente devolve 404")
+    void shouldReturnNotFoundWhenUpdatingUnknownProduct() throws Exception {
+        when(productService.update(eq(99L), any())).thenThrow(new ResourceNotFoundException("product.not-found", 99L));
+
+        mockMvc.perform(put(PRODUCTS_URL + "/99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Caneca", "price": 10}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Produto não encontrado com o ID: 99."));
     }
 
     private Pageable capturePageable() {

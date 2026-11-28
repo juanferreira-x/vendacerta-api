@@ -1,0 +1,13 @@
+# Configuração de editor compartilhada (IntelliJ, VS Code e outros leem este arquivo).
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.java]
+indent_style = space
+indent_size = 4
+# Nunca juntar imports num curinga (import x.y.*): cada import fica explícito.
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999

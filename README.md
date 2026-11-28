@@ -51,6 +51,7 @@ Swagger, the H2 console and demo data are disabled in the `prod` profile.
 | `POST` | `/api/v1/products` | Create a product (`201` + `Location`) |
 | `GET` | `/api/v1/products` | List products, paginated: `?page=0&size=20&sort=price,desc` (max size 50; sort by `id`, `name` or `price`) |
 | `GET` | `/api/v1/products/{id}` | Get one product |
+| `PUT` | `/api/v1/products/{id}` | Edit name and price (stock only changes through sales); a new price is recorded in the price history |
 | `POST` | `/api/v1/sales` | Register a sale and decrease stock (all or nothing) |
 
 Errors follow [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807) (`application/problem+json`):
